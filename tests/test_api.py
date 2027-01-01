@@ -277,6 +277,19 @@ def test_app(monkeypatch, tmpdir):
     # TODO: Test behaviors? -> anchor tags, autorefresh
 
 
+def test_app_render_inline_inlines_octicons(monkeypatch, tmpdir):
+    # --export inlines styles; octicons.css must be inlined too instead
+    # of linking back to the (not running) Grip server.
+    monkeypatch.setenv('GRIPHOME', str(tmpdir))
+    zero_path = input_filename('zero.md')
+    with GitHubRequestsMock():
+        html = Grip(zero_path, assets=GitHubAssetManagerMock(),
+                    render_inline=True).render()
+    assert 'octicons/octicons.css' not in html
+    assert '.octicon-alert' in html
+    assert 'data:font/woff2;base64,' in html
+
+
 def test_api():
     assert isinstance(create_app(grip_class=GripMock), GripMock)
 

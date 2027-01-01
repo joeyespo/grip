@@ -229,7 +229,8 @@ class Grip(Flask):
             wide_style=self.render_wide, style_urls=self.assets.style_urls,
             styles=self.assets.styles, autorefresh_url=autorefresh_url,
             data_color_mode=data_color_mode, data_light_theme=data_light_theme,
-            data_dark_theme=data_dark_theme)
+            data_dark_theme=data_dark_theme,
+            render_inline=self.render_inline)
 
     def _render_refresh(self, subpath=None):
         if not self.autorefresh:
@@ -334,12 +335,37 @@ class Grip(Flask):
 
         return styles
 
+    def _match_octicon_asset(self, match):
+        # octicons.css references its fonts by bare filename, optionally
+        # with a cache-busting query string / fragment.
+        filename = match.group(1)
+        ext = os.path.splitext(filename)[1][1:]
+        content_types = {
+            'eot': 'application/vnd.ms-fontobject',
+            'svg': 'image/svg+xml',
+        }
+        url = url_for('static', filename='octicons/' + filename)
+        return 'url({0})'.format(self._to_data_url(
+            url, content_types.get(ext, 'font/' + ext)))
+
+    def _get_octicons_style(self):
+        """
+        Gets the bundled octicons.css with its fonts inlined as data URLs,
+        so an exported page does not link back to the Grip server.
+        """
+        css_url = url_for('static', filename='octicons/octicons.css')
+        content = self._download(css_url)
+        return re.sub(
+            r'''url\(['"]?(octicons\.[^'" \)?#]+)(?:[?#][^'" \)]*)?['"]?\)''',
+            self._match_octicon_asset, content)
+
     def _inline_styles(self):
         """
         Downloads the assets from the style URL list, clears it, and adds
         each style with its embedded asset to the literal style list.
         """
         styles = self._get_styles(self.assets.style_urls, url_for('asset'))
+        styles.append(self._get_octicons_style())
         self.assets.styles.extend(styles)
         self.assets.style_urls[:] = []
 
