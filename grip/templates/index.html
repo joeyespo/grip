@@ -6,7 +6,9 @@
   {%- for style_url in style_urls %}
   <link rel="stylesheet" href="{{ style_url }}" />
   {%- endfor %}
+  {%- if not render_inline %}
   <link rel="stylesheet" href="{{ url_for('static', filename='octicons/octicons.css') }}" />
+  {%- endif %}
   {%- if styles %}
   <style>
     {%- for style in styles %}
